@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Umurtqa pogʻonasi (Columna vertebralis) — Interaktiv test</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            medBg: '#F4F6F9',
+            medBlue: '#1B3B5F',
+            medBlueDark: '#132A45',
+            medTeal: '#2E7D6F',
+            medGreen: '#16A34A',
+            medRed: '#DC2626',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F4F6F9;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar for horizontal chips on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth toggle switch */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #1B3B5F;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #1B3B5F;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- TOAST NOTIFICATION (No alert/confirm used) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl transition-all duration-300 max-w-[90vw] text-center">
+    Xabar
+  </div>
+
+  <!-- CONFIRMATION MODAL (For finishing with unanswered questions) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl fade-in">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900 mb-2">Testni yakunlash</h3>
+      <p id="confirmModalText" class="text-slate-600 text-sm mb-6 leading-relaxed">
+        Baʼzi savollar belgilanmagan. Baribir yakunlaysizmi?
+      </p>
+      <div class="flex gap-3">
+        <button id="cancelFinishBtn" class="flex-1 min-h-[48px] rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 active:scale-[0.98] transition">
+          Qaytish
+        </button>
+        <button id="confirmFinishBtn" class="flex-1 min-h-[48px] rounded-xl bg-medBlue text-white font-semibold hover:bg-medBlueDark active:scale-[0.98] transition">
+          Yakunlash
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUESTIONS MAP DRAWER / MODAL -->
+  <div id="mapModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[82vh] flex flex-col shadow-2xl fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Savollar xaritasi</h3>
+          <p id="mapSummaryText" class="text-xs text-slate-500 mt-0.5">0 / 50 belgilangan</p>
+        </div>
+        <button id="closeMapBtn" class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 transition" aria-label="Yopish">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto">
+        <div id="mapLegend" class="flex flex-wrap gap-3 text-xs text-slate-600 mb-4 pb-3 border-b border-slate-100">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-medBlue inline-block"></span> Belgilangan</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-white border border-slate-300 inline-block"></span> Belgilanmagan</span>
+          <span class="flex items-center gap-1.5 hidden" id="legendPractice"><span class="w-3 h-3 rounded bg-medGreen inline-block"></span> Toʻgʻri</span>
+          <span class="flex items-center gap-1.5 hidden" id="legendPracticeWrong"><span class="w-3 h-3 rounded bg-medRed inline-block"></span> Xato</span>
+        </div>
+        <div id="mapGrid" class="grid grid-cols-5 sm:grid-cols-6 gap-2"></div>
+      </div>
+      <div class="p-4 border-t border-slate-200 bg-slate-50 sm:rounded-b-2xl">
+        <button id="mapFinishBtn" class="w-full min-h-[48px] rounded-xl bg-medTeal text-white font-semibold hover:opacity-95 active:scale-[0.99] transition">
+          Testni yakunlash
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col">
+
+    <!-- ==================== 1. START SCREEN ==================== -->
+    <section id="startScreen" class="p-4 sm:p-6 flex flex-col gap-5 fade-in">
+      <!-- Header Card -->
+      <div class="bg-medBlue text-white rounded-2xl p-6 shadow-md">
+        <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full mb-3">
+          <span>Odam anatomiyasi</span>
+          <span>•</span>
+          <span>Sessiyaga tayyorgarlik</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+          Umurtqa pogʻonasi (<i>Columna vertebralis</i>) — Interaktiv test
+        </h1>
+        <p class="text-blue-100 text-sm mt-2 leading-relaxed">
+          Hech narsa yozmasdan, variant ustiga bosib belgilang. Yakunda avtomatik tekshiruv, foiz va anatomik izohlar chiqadi.
+        </p>
+      </div>
+
+      <!-- Student Info -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h2 class="text-sm font-bold text-slate-900 mb-3">Oʻquvchi maʼlumotlari (ixtiyoriy)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="studentName" class="block text-xs font-medium text-slate-500 mb-1">Ism va familiya</label>
+            <input id="studentName" type="text" placeholder="Masalan: Azizbek Karimov" class="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medBlue focus:border-medBlue" />
+          </div>
+          <div>
+            <label for="studentGroup" class="block text-xs font-medium text-slate-500 mb-1">Guruh</label>
+            <input id="studentGroup" type="text" placeholder="Masalan: 133-a" class="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medBlue focus:border-medBlue" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Selection -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h2 class="text-sm font-bold text-slate-900 mb-3">Test rejimini tanlang</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" data-mode="practice" class="mode-card text-left p-4 rounded-xl border-2 border-slate-200 hover:border-medBlue/50 transition min-h-[48px] flex flex-col gap-1">
+            <div class="flex items-center justify-between w-full">
+              <span class="font-bold text-slate-900 text-sm">Mashq rejimi</span>
+              <span class="mode-dot w-4 h-4 rounded-full border-2 border-slate-300"></span>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Bosgan zahoti yashil/qizil tekshirilib, ostida qisqa anatomik izoh chiqadi.
+            </p>
+          </button>
+
+          <button type="button" data-mode="exam" class="mode-card text-left p-4 rounded-xl border-2 border-medBlue bg-blue-50/40 transition min-h-[48px] flex flex-col gap-1">
+            <div class="flex items-center justify-between w-full">
+              <span class="font-bold text-medBlue text-sm">Imtihon (Sessiya) rejimi</span>
+              <span class="mode-dot w-4 h-4 rounded-full border-4 border-medBlue bg-white"></span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Barcha savollarni belgilab boʻlib, oxirida “Testni yakunlash” bosilganda natija chiqadi.
+            </p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section Selection -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h2 class="text-sm font-bold text-slate-900 mb-3">Boʻlimni tanlang</h2>
+        <div id="sectionChips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Shuffle Switches -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col gap-4">
+        <label class="flex items-center justify-between cursor-pointer select-none min-h-[40px]">
+          <div>
+            <div class="text-sm font-semibold text-slate-900">Savollarni aralashtirish</div>
+            <div class="text-xs text-slate-500">Savollar tartibi tasodifiy boʻladi</div>
+          </div>
+          <div class="relative inline-block w-12 h-7 align-middle select-none shrink-0 ml-3">
+            <input type="checkbox" id="shuffleQuestions" class="sr-only peer" />
+            <div class="w-12 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-medBlue transition-colors"></div>
+            <div class="absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform peer-checked:translate-x-5 shadow-sm"></div>
+          </div>
+        </label>
+
+        <div class="border-t border-slate-100"></div>
+
+        <label class="flex items-center justify-between cursor-pointer select-none min-h-[40px]">
+          <div>
+            <div class="text-sm font-semibold text-slate-900">Variantlarni aralashtirish</div>
+            <div class="text-xs text-slate-500">A, B, C, D variantlar Fisher-Yates bilan aralashtiriladi</div>
+          </div>
+          <div class="relative inline-block w-12 h-7 align-middle select-none shrink-0 ml-3">
+            <input type="checkbox" id="shuffleOptions" class="sr-only peer" checked />
+            <div class="w-12 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-medBlue transition-colors"></div>
+            <div class="absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform peer-checked:translate-x-5 shadow-sm"></div>
+          </div>
+        </label>
+      </div>
+
+      <!-- Start Button -->
+      <button id="startBtn" class="w-full min-h-[56px] rounded-2xl bg-medBlue text-white font-bold text-base shadow-lg hover:bg-medBlueDark active:scale-[0.99] transition flex items-center justify-center gap-2 mb-6">
+        <span>Testni boshlash</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- ==================== 2. QUIZ SCREEN ==================== -->
+    <section id="quizScreen" class="hidden flex-1 flex flex-col">
+      <!-- Sticky Top Bar -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span id="qCounter" class="text-sm font-extrabold text-medBlue">1 / 50</span>
+            <span id="modeBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Imtihon</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1 text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-lg">
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span id="timerDisplay">00:00</span>
+            </div>
+
+            <button id="openMapBtn" class="min-h-[36px] px-2.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-200 active:scale-95 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+              </svg>
+              <span>Xarita</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-medTeal transition-all duration-300" style="width: 2%;"></div>
+        </div>
+      </header>
+
+      <!-- Question Card Area -->
+      <main class="p-4 flex-1 flex flex-col justify-between gap-5">
+        <div id="questionCard" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 fade-in">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="sectionBadge" class="inline-block text-xs font-bold text-medTeal bg-emerald-50 border border-emerald-200/70 px-3 py-1 rounded-full">
+              Umumiy tuzilish
+            </span>
+            <button id="topFinishBtn" class="text-xs font-semibold text-medRed hover:underline py-1 px-2">
+              Yakunlash
+            </button>
+          </div>
+
+          <h2 id="questionText" class="text-base sm:text-lg font-bold text-slate-900 leading-snug mb-5">
+            Savol matni
+          </h2>
+
+          <div id="optionsContainer" class="flex flex-col gap-3"></div>
+
+          <!-- Practice Mode Explanation Box -->
+          <div id="explanationBox" class="hidden mt-5 p-4 rounded-xl bg-slate-50 border-l-4 border-medTeal text-sm text-slate-700 leading-relaxed fade-in">
+            <div class="font-bold text-medTeal text-xs uppercase tracking-wider mb-1">Anatomik izoh</div>
+            <div id="explanationText"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Navigation Buttons -->
+        <div class="grid grid-cols-2 gap-3 pb-4">
+          <button id="prevBtn" class="min-h-[52px] rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 active:scale-[0.98] transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+            </svg>
+            <span>Oldingi</span>
+          </button>
+
+          <button id="nextBtn" class="min-h-[52px] rounded-xl bg-medBlue text-white font-semibold hover:bg-medBlueDark active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+            <span>Keyingi</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+            </svg>
+          </button>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== 3. RESULT SCREEN ==================== -->
+    <section id="resultScreen" class="hidden p-4 sm:p-6 flex flex-col gap-5 fade-in pb-10">
+      <!-- Score Hero Card -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 text-center">
+        <p id="resultStudentMeta" class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2"></p>
+
+        <div class="relative w-36 h-36 mx-auto my-3 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" stroke="#E2E8F0" stroke-width="10" fill="none" />
+            <circle id="scoreRing" cx="60" cy="60" r="52" stroke="#1B3B5F" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" class="transition-all duration-700" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="scorePercent" class="text-3xl font-extrabold text-slate-900">0%</span>
+            <span id="scoreFraction" class="text-xs font-semibold text-slate-500 mt-0.5">0 / 50</span>
+          </div>
+        </div>
+
+        <h2 id="resultGrade" class="text-xl font-extrabold text-medBlue mt-2">Yaxshi!</h2>
+        <p id="resultMessage" class="text-sm text-slate-600 mt-1"></p>
+
+        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-slate-100 text-center">
+          <div class="bg-green-50 rounded-xl py-2.5 px-2">
+            <div id="statCorrect" class="text-lg font-extrabold text-medGreen">0</div>
+            <div class="text-[11px] font-medium text-green-800">Toʻgʻri</div>
+          </div>
+          <div class="bg-red-50 rounded-xl py-2.5 px-2">
+            <div id="statWrong" class="text-lg font-extrabold text-medRed">0</div>
+            <div class="text-[11px] font-medium text-red-800">Xato / Boʻsh</div>
+          </div>
+          <div class="bg-slate-100 rounded-xl py-2.5 px-2">
+            <div id="statTime" class="text-lg font-extrabold text-slate-800 font-mono">00:00</div>
+            <div class="text-[11px] font-medium text-slate-600">Vaqt</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col gap-2.5">
+        <button id="copyResultBtn" class="w-full min-h-[52px] rounded-xl bg-medTeal text-white font-bold text-sm hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/>
+          </svg>
+          <span>Natijani nusxalash (Telegram uchun)</span>
+        </button>
+
+        <button id="retryWrongBtn" class="hidden w-full min-h-[52px] rounded-xl bg-amber-500 text-white font-bold text-sm hover:bg-amber-600 active:scale-[0.99] transition flex items-center justify-center gap-2 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+          </svg>
+          <span>Xato savollarni qayta ishlash</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="restartBtn" class="min-h-[48px] rounded-xl bg-medBlue text-white font-semibold text-sm hover:bg-medBlueDark active:scale-[0.99] transition">
+            Yangi urinish
+          </button>
+          <button id="homeBtn" class="min-h-[48px] rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 active:scale-[0.99] transition">
+            Bosh sahifaga
+          </button>
+        </div>
+      </div>
+
+      <!-- Section Breakdown -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Boʻlimlar boʻyicha natija</h3>
+        <div id="sectionBreakdown" class="flex flex-col gap-3"></div>
+      </div>
+
+      <!-- Detailed Review -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h3 class="text-sm font-bold text-slate-900">Batafsil tahlil</h3>
+          <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button data-filter="all" class="filter-btn flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-medBlue shadow-sm transition">Barchasi</button>
+            <button data-filter="wrong" class="filter-btn flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 transition">Faqat xatolar</button>
+            <button data-filter="correct" class="filter-btn flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 transition">Faqat toʻgʻrilar</button>
+          </div>
+        </div>
+        <div id="reviewList" class="flex flex-col gap-3"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ==================== 1. SAVOLLAR BAZASI (50 TA) ====================
+    // Dastlabki massivda ham toʻgʻri javob indekslari (answer) tasodifiy taqsimlangan.
+    const BASE_QUESTIONS = [
+      // --- Umumiy tuzilish (10) ---
+      {
+        id: 1, section: "Umumiy tuzilish",
+        question: "Umurtqa tanasining (<i>corpus vertebrae</i>) asosiy vazifasi nima?",
+        options: [
+          "Orqa miya nervlarini oʻtkazish",
+          "Tananing ogʻirligini koʻtarish va tayanch vazifasini bajarish",
+          "Mushaklarni qisqartirish",
+          "Orqa miyani oziqlantirish"
+        ],
+        answer: 1,
+        explanation: "Umurtqa tanasi eng massiv qism boʻlib, tananing ogʻirligini koʻtarish va tayanch vazifasini bajaradi."
+      },
+      {
+        id: 2, section: "Umumiy tuzilish",
+        question: "Umurtqa yoyi (<i>arcus vertebrae</i>) umurtqa tanasi bilan qaysi tuzilmalar orqali birikadi?",
+        options: [
+          "Koʻndalang oʻsimtalar orqali",
+          "Qirrali oʻsimtalar orqali",
+          "Umurtqa oyoqchalari (<i>pedunculi</i>) orqali",
+          "Boʻgʻim yuzalari orqali"
+        ],
+        answer: 2,
+        explanation: "Umurtqa yoyi tanaga ikkita umurtqa oyoqchasi (<i>pedunculi arcus vertebrae</i>) orqali tutashadi."
+      },
+      {
+        id: 3, section: "Umumiy tuzilish",
+        question: "Lotincha “<i>pedunculi arcus vertebrae</i>” atamasi nimani anglatadi?",
+        options: [
+          "Umurtqa oyoqchalari",
+          "Koʻndalang oʻsimtalar",
+          "Qirrali oʻsimtalar",
+          "Umurtqa yoyi plastinkalari"
+        ],
+        answer: 0,
+        explanation: "<i>Pedunculi arcus vertebrae</i> — umurtqa yoyining oyoqchalari; plastinkalari esa <i>laminae arcus vertebrae</i> deyiladi."
+      },
+      {
+        id: 4, section: "Umumiy tuzilish",
+        question: "Umurtqa tanasi va yoyi birgalikda qanday tuzilmani chegaralaydi?",
+        options: [
+          "Umurtqalararo teshikni",
+          "Dumgʻaza kanalini",
+          "Koʻndalang teshikni",
+          "Umurtqa teshigini (<i>foramen vertebrale</i>)"
+        ],
+        answer: 3,
+        explanation: "Old tomondan tana, orqa va yon tomondan yoy birgalikda umurtqa teshigini (<i>foramen vertebrale</i>) hosil qiladi."
+      },
+      {
+        id: 5, section: "Umumiy tuzilish",
+        question: "Umurtqa teshiklarining (<i>foramina vertebralia</i>) oʻzaro qoʻshilishidan nima hosil boʻladi?",
+        options: [
+          "Umurtqalararo teshik",
+          "Umurtqa kanali (<i>canalis vertebralis</i>)",
+          "Koʻndalang kanal",
+          "Orqa miya egati"
+        ],
+        answer: 1,
+        explanation: "Barcha umurtqa teshiklari bir-birining ustiga tushib, orqa miya joylashadigan umurtqa kanalini hosil qiladi."
+      },
+      {
+        id: 6, section: "Umumiy tuzilish",
+        question: "Umurtqa tanasining yoyga qaragan (orqa) yuzasida qanday teshiklar joylashadi?",
+        options: [
+          "<i>Foramina sacralia</i>",
+          "<i>Foramina intervertebralia</i>",
+          "<i>Foramina nutricia</i>",
+          "<i>Foramina transversaria</i>"
+        ],
+        answer: 2,
+        explanation: "Umurtqa tanasining orqa yuzasida suyakni oziqlantiruvchi qon tomirlar kiradigan <i>foramina nutricia</i> joylashadi."
+      },
+      {
+        id: 7, section: "Umumiy tuzilish",
+        question: "Umurtqaning orqa tomonida, oʻrta chiziq boʻylab joylashgan toq oʻsimta qanday ataladi?",
+        options: [
+          "<i>Processus spinosus</i>",
+          "<i>Processus transversus</i>",
+          "<i>Processus articularis superior</i>",
+          "<i>Processus accessorius</i>"
+        ],
+        answer: 0,
+        explanation: "<i>Processus spinosus</i> (qirrali oʻsimta) umurtqa yoyidan orqaga yoʻnalgan toq oʻsimtadir."
+      },
+      {
+        id: 8, section: "Umumiy tuzilish",
+        question: "Umurtqaning juft koʻndalang oʻsimtasi qanday nomlanadi?",
+        options: [
+          "<i>Processus spinosus</i>",
+          "<i>Processus mammillaris</i>",
+          "<i>Processus articularis</i>",
+          "<i>Processus transversus</i>"
+        ],
+        answer: 3,
+        explanation: "Har bir umurtqaning yoyidan ikki yon tomonga juft <i>processus transversus</i> chiqadi."
+      },
+      {
+        id: 9, section: "Umumiy tuzilish",
+        question: "Umurtqaning yuqoriga yoʻnalgan boʻgʻim oʻsimtasi qanday ataladi?",
+        options: [
+          "<i>Processus articularis inferior</i>",
+          "<i>Processus articularis superior</i>",
+          "<i>Processus transversus</i>",
+          "<i>Processus accessorius</i>"
+        ],
+        answer: 1,
+        explanation: "Yuqoriga qaragan boʻgʻim oʻsimtasi <i>processus articularis superior</i>, pastga qaragani <i>inferior</i> deyiladi."
+      },
+      {
+        id: 10, section: "Umumiy tuzilish",
+        question: "Umurtqalararo teshik (<i>foramen intervertebrale</i>) qanday hosil boʻladi va undan nima oʻtadi?",
+        options: [
+          "Koʻndalang oʻsimtalar qoʻshilishidan; faqat umurtqa arteriyasi oʻtadi",
+          "Umurtqa tanalari qoʻshilishidan; faqat orqa miya oʻtadi",
+          "Qoʻshni umurtqalarning yuqorigi va pastki oʻymalari qoʻshilishidan; orqa miya nervlari va qon tomirlari oʻtadi",
+          "Qirrali oʻsimtalar qoʻshilishidan; faqat limfa tomirlari oʻtadi"
+        ],
+        answer: 2,
+        explanation: "Pastki chuqur oʻyma (<i>incisura vertebralis inferior</i>) va pastdagi umurtqaning yuqorigi oʻymasi qoʻshilib, nerv va qon tomirlar oʻtadigan teshikni hosil qiladi."
+      },
+
+      // --- Boʻyin umurtqalari (11) ---
+      {
+        id: 11, section: "Boʻyin umurtqalari",
+        question: "Boʻyin umurtqalarining (<i>vertebrae cervicales</i>) asosiy farqlovchi xususiyati qaysi?",
+        options: [
+          "Tanasi nisbatan kichik, umurtqa teshigi katta va uchburchak",
+          "Tanasi juda katta va yumaloq, teshigi kichik",
+          "Yon tomonlarida qovurgʻa chuqurchalari mavjud",
+          "Qirrali oʻsimtasi juda uzun va pastga tik yoʻnalgan"
+        ],
+        answer: 0,
+        explanation: "Boʻyin sohasida yuk kamroq, orqa miyaning boʻyin kengaymasi katta boʻlgani uchun tana kichik, teshik esa katta va uchburchak shaklda boʻladi."
+      },
+      {
+        id: 12, section: "Boʻyin umurtqalari",
+        question: "Boʻyin umurtqalarining tanasi III umurtqadan VII umurtqaga qarab qanday oʻzgaradi?",
+        options: [
+          "Kichrayib boradi",
+          "Oʻzgarmaydi",
+          "Yassilanib yoʻqoladi",
+          "Kattalashib boradi"
+        ],
+        answer: 3,
+        explanation: "Pastga tushgan sari tana ogʻirligi ortgani sababli C3 dan C7 gacha umurtqa tanalari kattalashib boradi."
+      },
+      {
+        id: 13, section: "Boʻyin umurtqalari",
+        question: "Boʻyin umurtqalarining koʻndalang oʻsimtalarida qaysi maxsus teshik joylashadi?",
+        options: [
+          "<i>Foramen vertebrale</i>",
+          "<i>Foramen processus transversus</i> (<i>foramen transversarium</i>)",
+          "<i>Foramen intervertebrale</i>",
+          "<i>Foramen magnum</i>"
+        ],
+        answer: 1,
+        explanation: "Faqat boʻyin umurtqalarining koʻndalang oʻsimtasida umurtqa arteriyasi va venalari oʻtadigan teshik mavjud."
+      },
+      {
+        id: 14, section: "Boʻyin umurtqalari",
+        question: "Boʻyin umurtqalarining koʻndalang oʻsimtasidagi nerv egati (<i>sulcus nervi spinalis</i>) qaysi tuzilmalar orasida joylashadi?",
+        options: [
+          "Yuqorigi va pastki doʻmboqchalar",
+          "Medial va lateral doʻmboqchalar",
+          "Oldingi va orqa doʻmboqchalar",
+          "Oʻng va chap oyoqchalar"
+        ],
+        answer: 2,
+        explanation: "Koʻndalang oʻsimta uchi oldingi (<i>tuberculum anterius</i>) va orqa (<i>tuberculum posterius</i>) doʻmboqchaga boʻlinadi, ularning orasida nerv egati oʻtadi."
+      },
+      {
+        id: 15, section: "Boʻyin umurtqalari",
+        question: "VII boʻyin umurtqasi nima sababdan <i>vertebra prominens</i> (boʻrtib turuvchi umurtqa) deb ataladi?",
+        options: [
+          "Qirrali oʻsimtasi uzun va yoʻgʻon boʻlib, teri ostidan bilinib turgani uchun",
+          "Tanasi eng kichik boʻlgani uchun",
+          "Umurtqa teshigi eng katta boʻlgani uchun",
+          "Oldingi ravogʻi mavjudligi uchun"
+        ],
+        answer: 0,
+        explanation: "C7 ning uzun, ayrisiz qirrali oʻsimtasi boshni oldinga egganda teri ostidan aniq paypaslanadi."
+      },
+      {
+        id: 16, section: "Boʻyin umurtqalari",
+        question: "Atlasning (I boʻyin umurtqasi) tanasi oʻrnida qanday tuzilma hosil boʻladi?",
+        options: [
+          "Tishsimon oʻsimta",
+          "Orqa boʻrtiq",
+          "Qirrali oʻsimta",
+          "Oldingi ravoq (<i>arcus anterior</i>)"
+        ],
+        answer: 3,
+        explanation: "Atlasda haqiqiy tana va qirrali oʻsimta yoʻq; uning tanasi oʻrnida <i>arcus anterior</i> joylashadi."
+      },
+      {
+        id: 17, section: "Boʻyin umurtqalari",
+        question: "Atlasning oldingi ravogʻi ichki yuzasida qanday boʻgʻim chuqurchasi mavjud?",
+        options: [
+          "<i>Fovea costalis</i>",
+          "<i>Fovea dentis</i>",
+          "<i>Fovea articularis superior</i>",
+          "<i>Fovea sacralis</i>"
+        ],
+        answer: 1,
+        explanation: "<i>Fovea dentis</i> II boʻyin umurtqasining (Axis) tishsimon oʻsimtasi bilan birikadi."
+      },
+      {
+        id: 18, section: "Boʻyin umurtqalari",
+        question: "Atlasning oldingi ravogʻi tashqi yuzasida qaysi tuzilma joylashgan?",
+        options: [
+          "<i>Tuberculum posterius</i>",
+          "<i>Processus spinosus</i>",
+          "<i>Tuberculum anterius</i>",
+          "<i>Promontorium</i>"
+        ],
+        answer: 2,
+        explanation: "Oldingi ravoq tashqarisida <i>tuberculum anterius</i>, orqa ravoq tashqarisida esa <i>tuberculum posterius</i> joylashadi."
+      },
+      {
+        id: 19, section: "Boʻyin umurtqalari",
+        question: "Atlasning oldingi va orqa ravoqlari qaysi tuzilmalar yordamida birikadi?",
+        options: [
+          "<i>Massae laterales</i> (yon massalar)",
+          "<i>Processus spinosus</i>",
+          "<i>Processus costarii</i>",
+          "<i>Discus intervertebralis</i>"
+        ],
+        answer: 0,
+        explanation: "Atlas ikkita ravoq va ularni birlashtiruvchi ikkita yon massadan (<i>massae laterales</i>) tuzilgan."
+      },
+      {
+        id: 20, section: "Boʻyin umurtqalari",
+        question: "Atlasning yuqorigi boʻgʻim chuqurchalari qaysi suyak bilan boʻgʻim hosil qiladi?",
+        options: [
+          "Ponasimon suyak bilan",
+          "Chakka suyagi bilan",
+          "Peshona suyagi bilan",
+          "Ensa suyagining boʻgʻim boʻrtigʻi (<i>condylus occipitalis</i>) bilan"
+        ],
+        answer: 3,
+        explanation: "<i>Articulatio atlantooccipitalis</i> atlasning yuqorigi chuqurchalari va ensa suyagi boʻrtiqlari oʻrtasida hosil boʻladi."
+      },
+      {
+        id: 21, section: "Boʻyin umurtqalari",
+        question: "Atlasning orqa ravogʻi yuqori yuzasida qaysi arteriya egati joylashgan?",
+        options: [
+          "<i>Sulcus arteriae carotidis</i>",
+          "<i>Sulcus arteriae vertebralis</i>",
+          "<i>Sulcus arteriae subclaviae</i>",
+          "<i>Sulcus arteriae basilaris</i>"
+        ],
+        answer: 1,
+        explanation: "Koʻndalang teshiklardan koʻtarilgan umurtqa arteriyasi atlasning orqa ravogʻidagi egatdan oʻtib, <i>foramen magnum</i> orqali kalla boʻshligʻiga kiradi."
+      },
+
+      // --- Koʻkrak umurtqalari (8) ---
+      {
+        id: 22, section: "Koʻkrak umurtqalari",
+        question: "Koʻkrak umurtqalarining (<i>vertebrae thoracicae</i>) umurtqa teshigi qanday shaklda boʻladi?",
+        options: [
+          "Katta uchburchak",
+          "Katta oval",
+          "Kichik yumaloq",
+          "Yarimoysimon"
+        ],
+        answer: 2,
+        explanation: "Koʻkrak sohasida umurtqa teshigi kichik va yumaloq shaklda boʻladi."
+      },
+      {
+        id: 23, section: "Koʻkrak umurtqalari",
+        question: "Koʻkrak umurtqalarining eng asosiy oʻziga xos belgisi nima?",
+        options: [
+          "Qovurgʻalar bilan birikuvchi qovurgʻa chuqurchalarining (<i>foveae costales</i>) mavjudligi",
+          "Koʻndalang teshiklarining mavjudligi",
+          "Tishsimon oʻsimtasining mavjudligi",
+          "Oldingi ravoqning mavjudligi"
+        ],
+        answer: 0,
+        explanation: "Faqat koʻkrak umurtqalari qovurgʻalar bilan boʻgʻim hosil qiladi, shuning uchun ularda <i>fovea costalis</i> mavjud."
+      },
+      {
+        id: 24, section: "Koʻkrak umurtqalari",
+        question: "II–IX koʻkrak umurtqalari tanasining orqa-yon tomonida qanday chuqurchalar mavjud?",
+        options: [
+          "Faqat bitta toʻliq chuqurcha",
+          "Faqat koʻndalang chuqurchalar",
+          "Umuman qovurgʻa chuqurchasi boʻlmaydi",
+          "Yuqorigi va pastki qovurgʻa yarim chuqurchalari"
+        ],
+        answer: 3,
+        explanation: "II–IX koʻkrak umurtqalarida ikkitadan yarim chuqurcha boʻlib, qoʻshni umurtqalar birgalikda bitta qovurgʻa boshchasi uchun toʻliq chuqurcha hosil qiladi."
+      },
+      {
+        id: 25, section: "Koʻkrak umurtqalari",
+        question: "I koʻkrak umurtqasining tanasida I qovurgʻa uchun qanday chuqurcha mavjud?",
+        options: [
+          "Pastki yarim chuqurcha",
+          "Yuqori chekkada joylashgan toʻliq chuqurcha",
+          "Koʻndalang oʻsimtada yarim chuqurcha",
+          "Faqat orqa yuzada chuqurcha"
+        ],
+        answer: 1,
+        explanation: "I koʻkrak umurtqasi tanasining yuqori chekkasida I qovurgʻa uchun toʻliq chuqurcha, pastkisida II qovurgʻa uchun yarim chuqurcha boʻladi."
+      },
+      {
+        id: 26, section: "Koʻkrak umurtqalari",
+        question: "X koʻkrak umurtqasida qovurgʻa boshchasi uchun qanday chuqurcha joylashgan?",
+        options: [
+          "Faqat pastki chekkada toʻliq chuqurcha",
+          "Koʻndalang oʻsimtada ikkita chuqurcha",
+          "X qovurgʻa uchun yuqori chekkada joylashgan yarim chuqurcha",
+          "Umuman qovurgʻa chuqurchasi boʻlmaydi"
+        ],
+        answer: 2,
+        explanation: "X koʻkrak umurtqasida pastki yarim chuqurcha boʻlmaydi; faqat yuqori chekkada X qovurgʻa uchun yarim chuqurcha mavjud."
+      },
+      {
+        id: 27, section: "Koʻkrak umurtqalari",
+        question: "XI–XII koʻkrak umurtqalarining tanasida qanday qovurgʻa chuqurchalari mavjud?",
+        options: [
+          "Yon tomonlarida bittadan toʻliq chuqurcha",
+          "Ikkitadan yarim chuqurcha",
+          "Yuqori va pastki yarim chuqurchalar",
+          "Umuman qovurgʻa chuqurchasi boʻlmaydi"
+        ],
+        answer: 0,
+        explanation: "XI va XII qovurgʻalar faqat bitta umurtqa tanasi bilan birikadi, shuning uchun ularda bittadan toʻliq chuqurcha joylashadi."
+      },
+      {
+        id: 28, section: "Koʻkrak umurtqalari",
+        question: "I–X koʻkrak umurtqalarining koʻndalang oʻsimtalarida qanday tuzilma bor, XI–XII da esa yoʻq?",
+        options: [
+          "<i>Foramen processus transversus</i>",
+          "<i>Fovea dentis</i>",
+          "<i>Sulcus nervi spinalis</i>",
+          "<i>Fovea costalis processus transversus</i>"
+        ],
+        answer: 3,
+        explanation: "I–X qovurgʻalar boʻrtigʻi koʻndalang oʻsimta chuqurchasi bilan boʻgʻim hosil qiladi; XI–XII koʻndalang oʻsimtalari qisqa va chuqurchasizdir."
+      },
+      {
+        id: 29, section: "Koʻkrak umurtqalari",
+        question: "Koʻkrak umurtqalarining qirrali oʻsimtalari va yuqorigi boʻgʻim yuzalari qanday yoʻnalgan?",
+        options: [
+          "Qirrali oʻsimta yuqoriga, yuqorigi boʻgʻim yuzasi oldinga",
+          "Qirrali oʻsimta pastga, yuqorigi boʻgʻim yuzasi orqaga",
+          "Qirrali oʻsimta gorizontal oldinga, boʻgʻim yuzasi medialga",
+          "Qirrali oʻsimta yon tomonga, boʻgʻim yuzasi pastga"
+        ],
+        answer: 1,
+        explanation: "Koʻkrak umurtqalarining qirrali oʻsimtalari cherepitsasimon pastga yoʻnalgan; yuqorigi boʻgʻim yuzalari orqaga, pastkilari oldinga qaragan."
+      },
+
+      // --- Bel umurtqalari (5) ---
+      {
+        id: 30, section: "Bel umurtqalari",
+        question: "Bel umurtqalarining (<i>vertebrae lumbales</i>) koʻndalang oʻsimtasi qanday ataladi?",
+        options: [
+          "<i>Processus spinosus</i>",
+          "<i>Processus mammillaris</i>",
+          "<i>Processus costarius</i> (qovurgʻa oʻsimtasi)",
+          "<i>Processus accessorius</i>"
+        ],
+        answer: 2,
+        explanation: "Bel umurtqalaridagi koʻndalang oʻsimtalar aslida rudimentar qovurgʻalar qoldigʻi boʻlib, <i>processus costarius</i> deyiladi."
+      },
+      {
+        id: 31, section: "Bel umurtqalari",
+        question: "Bel umurtqasining qovurgʻa oʻsimtasi asosining orqa yuzasida qaysi oʻsimta joylashgan?",
+        options: [
+          "<i>Processus accessorius</i>",
+          "<i>Processus mammillaris</i>",
+          "<i>Processus spinosus</i>",
+          "<i>Processus articularis inferior</i>"
+        ],
+        answer: 0,
+        explanation: "<i>Processus accessorius</i> (qoʻshimcha oʻsimta) qovurgʻa oʻsimtasi asosining orqa yuzasida joylashib, asl koʻndalang oʻsimta qoldigʻidir."
+      },
+      {
+        id: 32, section: "Bel umurtqalari",
+        question: "Bel umurtqasining yuqorigi boʻgʻim oʻsimtasi yon tomonida qanday oʻsimta joylashgan?",
+        options: [
+          "<i>Processus accessorius</i>",
+          "<i>Processus costarius</i>",
+          "<i>Processus spinosus</i>",
+          "<i>Processus mammillaris</i>"
+        ],
+        answer: 3,
+        explanation: "<i>Processus mammillaris</i> (soʻrgʻichsimon oʻsimta) yuqorigi boʻgʻim oʻsimtasining orqa-lateral chekkasida joylashadi."
+      },
+      {
+        id: 33, section: "Bel umurtqalari",
+        question: "Bel umurtqalarining qirrali oʻsimtasi (<i>processus spinosus</i>) qanday tuzilgan?",
+        options: [
+          "Uzun, ingichka va pastga tik yoʻnalgan",
+          "Qisqa, yassi, uchi qalinlashgan va toʻgʻri orqaga yoʻnalgan",
+          "Tishsimon va yuqoriga yoʻnalgan",
+          "Yoysimon va lateral yoʻnalgan"
+        ],
+        answer: 1,
+        explanation: "Bel umurtqalarining qirrali oʻsimtalari plastinkasimon va deyarli gorizontal orqaga yoʻnalgani sababli lyumbal punksiya uchun qulay."
+      },
+      {
+        id: 34, section: "Bel umurtqalari",
+        question: "Bel umurtqalarining boʻgʻim yuzalari qaysi anatomik sathda joylashgan?",
+        options: [
+          "Frontal sathda",
+          "Gorizontal sathda",
+          "Sagittal sathda",
+          "Koʻndalang sathda"
+        ],
+        answer: 2,
+        explanation: "Boʻgʻim yuzalari sagittal sathda joylashgani uchun bel qismida bukish-yozish yaxshi, burilish esa cheklangan."
+      },
+
+      // --- Dumgʻaza va dum (10) ---
+      {
+        id: 35, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining yuqori keng qismi va pastki uchi mos ravishda qanday ataladi?",
+        options: [
+          "<i>Basis ossis sacri</i> va <i>Apex ossis sacri</i>",
+          "<i>Promontorium</i> va <i>Hiatus sacralis</i>",
+          "<i>Facies pelvina</i> va <i>Facies dorsalis</i>",
+          "<i>Crista sacralis</i> va <i>Cornu sacrale</i>"
+        ],
+        answer: 0,
+        explanation: "Dumgʻaza suyagining keng yuqori qismi asos (<i>basis ossis sacri</i>), pastga yoʻnalgan tor uchi choʻqqi (<i>apex ossis sacri</i>) deyiladi."
+      },
+      {
+        id: 36, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining chanoqqa qaragan oldingi va orqa yuzalari qanday nomlanadi?",
+        options: [
+          "<i>Facies auricularis</i> va <i>Facies articularis</i>",
+          "<i>Facies superior</i> va <i>Facies inferior</i>",
+          "<i>Facies medialis</i> va <i>Facies lateralis</i>",
+          "<i>Facies pelvina</i> va <i>Facies dorsalis</i>"
+        ],
+        answer: 3,
+        explanation: "Silliq botiq oldingi yuzasi <i>facies pelvina</i>, gʻadir-budur orqa yuzasi <i>facies dorsalis</i> deyiladi."
+      },
+      {
+        id: 37, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining V bel umurtqasi bilan birikkan joyida qanday boʻrtma hosil boʻladi?",
+        options: [
+          "<i>Tuberositas sacralis</i>",
+          "<i>Promontorium</i>",
+          "<i>Crista sacralis mediana</i>",
+          "<i>Hiatus sacralis</i>"
+        ],
+        answer: 1,
+        explanation: "L5 va S1 birikkan joyda oldinga chiqib turadigan burchakli boʻrtma <i>promontorium</i> (doʻng) deyiladi."
+      },
+      {
+        id: 38, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining chanoq yuzasidagi koʻndalang chiziqlarning ikki uchida qanday teshiklar joylashgan?",
+        options: [
+          "<i>Foramina sacralia dorsalia</i>",
+          "<i>Foramina intervertebralia</i>",
+          "<i>Foramina sacralia pelvina</i>",
+          "<i>Foramina transversaria</i>"
+        ],
+        answer: 2,
+        explanation: "<i>Foramina sacralia pelvina</i> orqali dumgʻaza nervlarining oldingi shoxlari chanoq boʻshligʻiga chiqadi."
+      },
+      {
+        id: 39, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining oʻrta orqa qirrasi (<i>crista sacralis mediana</i>) qaysi oʻsimtalar qoʻshilishidan hosil boʻladi?",
+        options: [
+          "Qirrali oʻsimtalardan (<i>processus spinosi</i>)",
+          "Boʻgʻim oʻsimtalaridan",
+          "Koʻndalang oʻsimtalardan",
+          "Umurtqa oyoqchalaridan"
+        ],
+        answer: 0,
+        explanation: "<i>Crista sacralis mediana</i> qirrali oʻsimtalar, <i>intermedia</i> boʻgʻim oʻsimtalari, <i>lateralis</i> koʻndalang oʻsimtalar birikishidan hosil boʻladi."
+      },
+      {
+        id: 40, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining oraliq qirrasi (<i>crista sacralis intermedia</i>) qaysi oʻsimtalarning birikishidan hosil boʻladi?",
+        options: [
+          "Qirrali oʻsimtalardan",
+          "Koʻndalang oʻsimtalardan",
+          "Qovurgʻa oʻsimtalaridan",
+          "Boʻgʻim oʻsimtalaridan"
+        ],
+        answer: 3,
+        explanation: "Oraliq qirra qoʻshni dumgʻaza umurtqalarining boʻgʻim oʻsimtalari qoʻshilishidan shakllanadi."
+      },
+      {
+        id: 41, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining lateral qirrasi (<i>crista sacralis lateralis</i>) qaysi oʻsimtalar birikishidan hosil boʻladi?",
+        options: [
+          "Qirrali oʻsimtalardan",
+          "Koʻndalang oʻsimtalardan",
+          "Boʻgʻim oʻsimtalaridan",
+          "Umurtqa tanalaridan"
+        ],
+        answer: 1,
+        explanation: "Lateral qirra (<i>crista sacralis lateralis</i>) koʻndalang oʻsimtalarning oʻzaro bitishishidan hosil boʻladi."
+      },
+      {
+        id: 42, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza suyagining quloqsimon yuzasi (<i>facies auricularis</i>) qaysi suyak bilan boʻgʻim hosil qiladi?",
+        options: [
+          "Son suyagi bilan",
+          "Qov suyagi bilan",
+          "Yonbosh suyagi bilan (<i>os ilium</i>)",
+          "Oʻtirgʻich suyagi bilan"
+        ],
+        answer: 2,
+        explanation: "Dumgʻaza va yonbosh suyaklarining quloqsimon yuzalari oʻzaro <i>articulatio sacroiliaca</i> boʻgʻimini hosil qiladi."
+      },
+      {
+        id: 43, section: "Dumgʻaza va dum",
+        question: "Dumgʻaza kanalining (<i>canalis sacralis</i>) pastki chiqish teshigi qanday ataladi?",
+        options: [
+          "<i>Hiatus sacralis</i>",
+          "<i>Foramen obturatum</i>",
+          "<i>Foramen sacrale pelvinum</i>",
+          "<i>Foramen intervertebrale</i>"
+        ],
+        answer: 0,
+        explanation: "Dumgʻaza kanalining pastki chiqish tirqishi <i>hiatus sacralis</i> boʻlib, ikki yonida <i>cornua sacralia</i> joylashadi."
+      },
+      {
+        id: 44, section: "Dumgʻaza va dum",
+        question: "Rudimentar dum umurtqalaridan I dum umurtqasida dumgʻaza suyagi bilan birikishda qatnashadigan qanday tuzilma bor?",
+        options: [
+          "<i>Processus mammillaris</i>",
+          "<i>Processus costarius</i>",
+          "<i>Promontorium</i>",
+          "<i>Cornu coccygeum</i> (dum shoxi)"
+        ],
+        answer: 3,
+        explanation: "I dum umurtqasining <i>cornu coccygeum</i> tuzilmasi <i>cornu sacrale</i> bilan birikib, dumgʻaza-dum birikmasini mustahkamlaydi."
+      },
+
+      // --- Birikishlar va egriliklar (6) ---
+      {
+        id: 45, section: "Birikishlar va egriliklar",
+        question: "Umurtqa yoylari orasida joylashgan sariq boylamlar (<i>ligamenta flava</i>) qanday toʻqimadan tuzilgan?",
+        options: [
+          "Gialin togʻay toʻqimasidan",
+          "Elastik biriktiruvchi toʻqimadan",
+          "Tolali togʻay toʻqimasidan",
+          "Suyak toʻqimasidan"
+        ],
+        answer: 1,
+        explanation: "<i>Ligamenta flava</i> elastik tolalarga boy boʻlgani uchun sariq rangda boʻladi va oldinga egilganda choʻzilib, tanani tiklashga yordam beradi."
+      },
+      {
+        id: 46, section: "Birikishlar va egriliklar",
+        question: "II boʻyin umurtqasining (Axis) boshqa boʻyin umurtqalaridan farq qiluvchi asosiy belgisi nima?",
+        options: [
+          "Oldingi va orqa ravoqlardan iboratligi",
+          "Qirrali oʻsimtasi boʻlmasligi",
+          "Tanasining yuqorisida tishsimon oʻsimta (<i>dens axis</i>) boʻlishi",
+          "Qovurgʻa chuqurchalari mavjudligi"
+        ],
+        answer: 2,
+        explanation: "Axis tanasining yuqorisidan atlas bilan aylanma boʻgʻim hosil qiluvchi <i>dens axis</i> (tishsimon oʻsimta) chiqib turadi."
+      },
+      {
+        id: 47, section: "Birikishlar va egriliklar",
+        question: "Oldingi boʻylama boylamning davomi hisoblangan ventral dumgʻaza-dum boylami qanday ataladi?",
+        options: [
+          "<i>Lig. sacrococcygeum ventrale</i>",
+          "<i>Lig. sacrococcygeum laterale</i>",
+          "<i>Lig. sacrococcygeum dorsale superficiale</i>",
+          "<i>Lig. longitudinale posterius</i>"
+        ],
+        answer: 0,
+        explanation: "<i>Lig. sacrococcygeum ventrale</i> — <i>lig. longitudinale anterius</i> ning dumgʻaza-dum sohasidagi davomidir."
+      },
+      {
+        id: 48, section: "Birikishlar va egriliklar",
+        question: "Dumgʻaza shoxi (<i>cornu sacrale</i>) va dum shoxi (<i>cornu coccygeum</i>) oʻzaro qanday birikish orqali tutashadi?",
+        options: [
+          "Sinostoz — suyak toʻqimasi orqali",
+          "Diartroz — sinovial boʻgʻim orqali",
+          "Sinxondroz — togʻay orqali",
+          "Sindesmoz — biriktiruvchi toʻqima orqali"
+        ],
+        answer: 3,
+        explanation: "Dumgʻaza va dum shoxlari biriktiruvchi toʻqima (boylamlar) orqali sindesmoz shaklida tutashadi."
+      },
+      {
+        id: 49, section: "Birikishlar va egriliklar",
+        question: "Umurtqa pogʻonasining oldinga qaragan fiziologik egriliklari (lordoz) qaysi sohalarda kuzatiladi?",
+        options: [
+          "Koʻkrak va dumgʻaza sohalarida",
+          "Boʻyin va bel sohalarida",
+          "Boʻyin va koʻkrak sohalarida",
+          "Bel va dumgʻaza sohalarida"
+        ],
+        answer: 1,
+        explanation: "Oldinga qaragan egrilik (lordoz) — boʻyin va bel sohasida; orqaga qaragan egrilik (kifoz) esa — koʻkrak va dumgʻaza sohasida kuzatiladi."
+      },
+      {
+        id: 50, section: "Birikishlar va egriliklar",
+        question: "Dumgʻaza-dum boʻgʻimi qaysi anatomik tuzilmalar oʻrtasida hosil boʻladi?",
+        options: [
+          "Dumgʻaza suyagi asosi va V bel umurtqasi oʻrtasida",
+          "I va II dum umurtqalari oʻrtasida",
+          "Dumgʻaza suyagi choʻqqisi va I dum umurtqasi oʻrtasida",
+          "Dumgʻaza suyagi va yonbosh suyagi oʻrtasida"
+        ],
+        answer: 2,
+        explanation: "<i>Articulatio sacrococcygea</i> dumgʻaza suyagi choʻqqisi (<i>apex ossis sacri</i>) hamda I dum umurtqasi oʻrtasida joylashadi."
+      }
+    ];
+
+    const SECTIONS = [
+      { key: "Barchasi", label: "Barchasi (50)" },
+      { key: "Umumiy tuzilish", label: "Umumiy tuzilish (10)" },
+      { key: "Boʻyin umurtqalari", label: "Boʻyin umurtqalari (11)" },
+      { key: "Koʻkrak umurtqalari", label: "Koʻkrak umurtqalari (8)" },
+      { key: "Bel umurtqalari", label: "Bel umurtqalari (5)" },
+      { key: "Dumgʻaza va dum", label: "Dumgʻaza va dum (10)" },
+      { key: "Birikishlar va egriliklar", label: "Birikishlar va egriliklar (6)" }
+    ];
+
+    const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+    // ==================== 2. STATE ====================
+    let state = {
+      mode: 'exam', // 'practice' | 'exam'
+      section: 'Barchasi',
+      shuffleQuestions: false,
+      shuffleOptions: true,
+      studentName: '',
+      studentGroup: '',
+      questions: [],       // active session questions (with shuffled options & updated answer index)
+      userAnswers: {},     // { index: selectedOptionIndex }
+      currentIndex: 0,
+      secondsElapsed: 0,
+      timerInterval: null,
+      reviewFilter: 'all', // 'all' | 'wrong' | 'correct'
+      lastResultText: ''
+    };
+
+    // ==================== 3. HELPERS ====================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (ok) {
+          showToast("Natija nusxalandi! Telegramga tashlashingiz mumkin.");
+        } else {
+          showToast("Nusxalab boʻlmadi, qayta urinib koʻring.");
+        }
+      } catch (err) {
+        showToast("Nusxalashda xatolik yuz berdi.");
+      }
+    }
+
+    function showScreen(screenId) {
+      ['startScreen', 'quizScreen', 'resultScreen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 4. INITIALIZE START SCREEN ====================
+    function renderSectionChips() {
+      const container = document.getElementById('sectionChips');
+      container.innerHTML = '';
+      SECTIONS.forEach(sec => {
+        const active = state.section === sec.key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'min-h-[42px] px-3.5 py-2 rounded-full text-xs font-bold bg-medBlue text-white shadow-sm transition'
+          : 'min-h-[42px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        btn.textContent = sec.label;
+        btn.addEventListener('click', () => {
+          state.section = sec.key;
+          renderSectionChips();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll('.mode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        state.mode = card.dataset.mode;
+        document.querySelectorAll('.mode-card').forEach(c => {
+          const isSelected = c.dataset.mode === state.mode;
+          c.classList.toggle('border-medBlue', isSelected);
+          c.classList.toggle('bg-blue-50/40', isSelected);
+          c.classList.toggle('border-slate-200', !isSelected);
+          const title = c.querySelector('span.font-bold');
+          title.classList.toggle('text-medBlue', isSelected);
+          title.classList.toggle('text-slate-900', !isSelected);
+          const dot = c.querySelector('.mode-dot');
+          if (isSelected) {
+            dot.className = 'mode-dot w-4 h-4 rounded-full border-4 border-medBlue bg-white';
+          } else {
+            dot.className = 'mode-dot w-4 h-4 rounded-full border-2 border-slate-300';
+          }
+        });
+      });
+    });
+
+    // ==================== 5. START QUIZ LOGIC ====================
+    function prepareQuestions(rawList) {
+      let list = rawList.map(q => ({
+        id: q.id,
+        section: q.section,
+        question: q.question,
+        options: [...q.options],
+        answer: q.answer,
+        explanation: q.explanation
+      }));
+
+      if (state.shuffleQuestions) {
+        list = shuffleArray(list);
+      }
+
+      if (state.shuffleOptions) {
+        list = list.map(q => {
+          const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
+          const shuffled = shuffleArray(indexed);
+          return {
+            ...q,
+            options: shuffled.map(item => item.text),
+            answer: shuffled.findIndex(item => item.isCorrect)
+          };
+        });
+      }
+
+      return list;
+    }
+
+    function startQuiz(customList = null) {
+      state.studentName = document.getElementById('studentName').value.trim();
+      state.studentGroup = document.getElementById('studentGroup').value.trim();
+      state.shuffleQuestions = document.getElementById('shuffleQuestions').checked;
+      state.shuffleOptions = document.getElementById('shuffleOptions').checked;
+
+      const sourceList = customList
+        ? customList
+        : (state.section === 'Barchasi'
+            ? BASE_QUESTIONS
+            : BASE_QUESTIONS.filter(q => q.section === state.section));
+
+      state.questions = prepareQuestions(sourceList);
+      state.userAnswers = {};
+      state.currentIndex = 0;
+      state.secondsElapsed = 0;
+
+      document.getElementById('modeBadge').textContent = state.mode === 'practice' ? 'Mashq rejimi' : 'Imtihon rejimi';
+      document.getElementById('modeBadge').className = state.mode === 'practice'
+        ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+        : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-medBlue';
+
+      // Start Timer
+      clearInterval(state.timerInterval);
+      document.getElementById('timerDisplay').textContent = '00:00';
+      state.timerInterval = setInterval(() => {
+        state.secondsElapsed++;
+        document.getElementById('timerDisplay').textContent = formatTime(state.secondsElapsed);
+      }, 1000);
+
+      showScreen('quizScreen');
+      renderQuestion();
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => startQuiz());
+
+    // ==================== 6. RENDER QUESTION ====================
+    function renderQuestion() {
+      const q = state.questions[state.currentIndex];
+      const total = state.questions.length;
+      const userChoice = state.userAnswers[state.currentIndex];
+      const isAnswered = userChoice !== undefined;
+
+      document.getElementById('qCounter').textContent = `${state.currentIndex + 1} / ${total}`;
+      const progressPct = ((state.currentIndex + 1) / total) * 100;
+      document.getElementById('progressBar').style.width = `${progressPct}%`;
+
+      document.getElementById('sectionBadge').textContent = q.section;
+      document.getElementById('questionText').innerHTML = `${state.currentIndex + 1}. ${q.question}`;
+
+      const optionsContainer = document.getElementById('optionsContainer');
+      optionsContainer.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+
+        let btnClasses = 'w-full min-h-[54px] text-left p-3.5 rounded-xl border-2 transition flex items-start gap-3 active:scale-[0.99] ';
+        let badgeClasses = 'w-7 h-7 shrink-0 rounded-lg font-bold text-xs flex items-center justify-center mt-0.5 ';
+
+        if (state.mode === 'practice' && isAnswered) {
+          if (idx === q.answer) {
+            btnClasses += 'border-medGreen bg-green-50 text-green-950 font-semibold';
+            badgeClasses += 'bg-medGreen text-white';
+          } else if (idx === userChoice && idx !== q.answer) {
+            btnClasses += 'border-medRed bg-red-50 text-red-950';
+            badgeClasses += 'bg-medRed text-white';
+          } else {
+            btnClasses += 'border-slate-200 bg-white text-slate-400';
+            badgeClasses += 'bg-slate-100 text-slate-400';
+          }
+          btn.disabled = true;
+        } else {
+          if (idx === userChoice) {
+            btnClasses += 'border-medBlue bg-blue-50 text-medBlue font-semibold shadow-sm';
+            badgeClasses += 'bg-medBlue text-white';
+          } else {
+            btnClasses += 'border-slate-200 bg-white text-slate-800 hover:border-slate-300';
+            badgeClasses += 'bg-slate-100 text-slate-600';
+          }
+        }
+
+        btn.className = btnClasses;
+        btn.innerHTML = `
+          <span class="${badgeClasses}">${OPTION_LETTERS[idx]}</span>
+          <span class="text-sm sm:text-[15px] leading-snug pt-0.5">${optText}</span>
+        `;
+
+        btn.addEventListener('click', () => handleOptionSelect(idx));
+        optionsContainer.appendChild(btn);
+      });
+
+      // Explanation in Practice Mode
+      const expBox = document.getElementById('explanationBox');
+      if (state.mode === 'practice' && isAnswered) {
+        document.getElementById('explanationText').innerHTML = q.explanation;
+        expBox.classList.remove('hidden');
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // Navigation buttons
+      document.getElementById('prevBtn').disabled = state.currentIndex === 0;
+      const nextBtn = document.getElementById('nextBtn');
+      if (state.currentIndex === total - 1) {
+        nextBtn.innerHTML = `<span>Testni yakunlash</span>`;
+        nextBtn.className = 'min-h-[52px] rounded-xl bg-medTeal text-white font-semibold hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center gap-1.5';
+      } else {
+        nextBtn.innerHTML = `
+          <span>Keyingi</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+          </svg>
+        `;
+        nextBtn.className = 'min-h-[52px] rounded-xl bg-medBlue text-white font-semibold hover:bg-medBlueDark active:scale-[0.98] transition flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function handleOptionSelect(idx) {
+      if (state.mode === 'practice' && state.userAnswers[state.currentIndex] !== undefined) return;
+      state.userAnswers[state.currentIndex] = idx;
+      renderQuestion();
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (state.currentIndex < state.questions.length - 1) {
+        state.currentIndex++;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        attemptFinish();
+      }
+    });
+
+    document.getElementById('topFinishBtn').addEventListener('click', attemptFinish);
+
+    // ==================== 7. QUESTIONS MAP MODAL ====================
+    function openMapModal() {
+      const modal = document.getElementById('mapModal');
+      const grid = document.getElementById('mapGrid');
+      const total = state.questions.length;
+      const answeredCount = Object.keys(state.userAnswers).length;
+
+      document.getElementById('mapSummaryText').textContent = `${answeredCount} / ${total} belgilangan`;
+
+      const showPracticeLegend = state.mode === 'practice';
+      document.getElementById('legendPractice').classList.toggle('hidden', !showPracticeLegend);
+      document.getElementById('legendPracticeWrong').classList.toggle('hidden', !showPracticeLegend);
+
+      grid.innerHTML = '';
+      state.questions.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isCurrent = idx === state.currentIndex;
+        const choice = state.userAnswers[idx];
+
+        let cls = 'min-h-[44px] rounded-xl font-bold text-sm transition flex items-center justify-center border ';
+        if (choice !== undefined) {
+          if (state.mode === 'practice') {
+            cls += choice === q.answer
+              ? 'bg-medGreen text-white border-medGreen'
+              : 'bg-medRed text-white border-medRed';
+          } else {
+            cls += 'bg-medBlue text-white border-medBlue';
+          }
+        } else {
+          cls += 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+        }
+        if (isCurrent) {
+          cls += ' ring-2 ring-offset-1 ring-amber-400';
+        }
+
+        btn.className = cls;
+        btn.textContent = idx + 1;
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          renderQuestion();
+          closeMapModal();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        grid.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMapModal() {
+      const modal = document.getElementById('mapModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('openMapBtn').addEventListener('click', openMapModal);
+    document.getElementById('closeMapBtn').addEventListener('click', closeMapModal);
+    document.getElementById('mapFinishBtn').addEventListener('click', () => {
+      closeMapModal();
+      attemptFinish();
+    });
+
+    // ==================== 8. FINISH & CONFIRMATION ====================
+    function attemptFinish() {
+      const total = state.questions.length;
+      const answeredCount = Object.keys(state.userAnswers).length;
+      const unanswered = total - answeredCount;
+
+      if (unanswered > 0) {
+        document.getElementById('confirmModalText').textContent =
+          `${unanswered} ta savol belgilanmagan. Baribir yakunlaysizmi?`;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        finishQuiz();
+      }
+    }
+
+    document.getElementById('cancelFinishBtn').addEventListener('click', () => {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('confirmFinishBtn').addEventListener('click', () => {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      finishQuiz();
+    });
+
+    // ==================== 9. RESULTS & ANALYSIS ====================
+    function finishQuiz() {
+      clearInterval(state.timerInterval);
+
+      const total = state.questions.length;
+      let correct = 0;
+      let wrongIds = [];
+      const sectionStats = {};
+
+      state.questions.forEach((q, idx) => {
+        if (!sectionStats[q.section]) {
+          sectionStats[q.section] = { correct: 0, total: 0 };
+        }
+        sectionStats[q.section].total++;
+
+        if (state.userAnswers[idx] === q.answer) {
+          correct++;
+          sectionStats[q.section].correct++;
+        } else {
+          wrongIds.push(idx + 1);
+        }
+      });
+
+      const wrong = total - correct;
+      const percent = Math.round((correct / total) * 100);
+      const timeStr = formatTime(state.secondsElapsed);
+
+      // Meta string
+      const nameStr = state.studentName || 'Oʻquvchi';
+      const groupStr = state.studentGroup || 'Guruh koʻrsatilmagan';
+      document.getElementById('resultStudentMeta').textContent = `${nameStr} (${groupStr})`;
+
+      // Score Ring
+      const circumference = 2 * Math.PI * 52;
+      const offset = circumference - (percent / 100) * circumference;
+      const ring = document.getElementById('scoreRing');
+      ring.style.strokeDashoffset = offset;
+
+      let gradeText = '';
+      let msgText = '';
+      let ringColor = '#1B3B5F';
+
+      if (percent >= 90) {
+        gradeText = 'Aʼlo natija!';
+        msgText = 'Sessiyaga zoʻr tayyorlangansiz, shunday davom eting!';
+        ringColor = '#16A34A';
+      } else if (percent >= 80) {
+        gradeText = 'Yaxshi natija!';
+        msgText = 'Aʼlo natijaga ozgina qoldi. Xato savollarni bir qayta koʻring.';
+        ringColor = '#2E7D6F';
+      } else if (percent >= 60) {
+        gradeText = 'Qoniqarli';
+        msgText = 'Asosiy bilimlar bor, lekin xato boʻlgan boʻlimlarni mustahkamlang.';
+        ringColor = '#D97706';
+      } else {
+        gradeText = 'Qayta takrorlash kerak';
+        msgText = 'Tushkunlikka tushmang — xato savollarni izohi bilan oʻqib chiqing.';
+        ringColor = '#DC2626';
+      }
+      ring.setAttribute('stroke', ringColor);
+
+      document.getElementById('scorePercent').textContent = `${percent}%`;
+      document.getElementById('scoreFraction').textContent = `${correct} / ${total}`;
+      document.getElementById('resultGrade').textContent = gradeText;
+      document.getElementById('resultMessage').textContent = msgText;
+
+      document.getElementById('statCorrect').textContent = correct;
+      document.getElementById('statWrong').textContent = wrong;
+      document.getElementById('statTime').textContent = timeStr;
+
+      // Telegram copy string
+      const wrongListStr = wrongIds.length ? wrongIds.join(', ') : 'Yoʻq';
+      state.lastResultText = `${nameStr} (${groupStr}) | Umurtqa pogʻonasi testi | Natija: ${correct}/${total} (${percent}%) | Vaqt: ${timeStr} | Xatolar: ${wrongListStr}`;
+
+      // Retry wrong button visibility
+      const retryWrongBtn = document.getElementById('retryWrongBtn');
+      if (wrong > 0) {
+        retryWrongBtn.classList.remove('hidden');
+      } else {
+        retryWrongBtn.classList.add('hidden');
+      }
+
+      // Section breakdown bars
+      const breakdownEl = document.getElementById('sectionBreakdown');
+      breakdownEl.innerHTML = '';
+      Object.entries(sectionStats).forEach(([secName, st]) => {
+        const p = Math.round((st.correct / st.total) * 100);
+        const barColor = p >= 80 ? 'bg-medGreen' : (p >= 60 ? 'bg-amber-500' : 'bg-medRed');
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+            <span>${secName}</span>
+            <span>${st.correct} / ${st.total} (${p}%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${p}%"></div>
+          </div>
+        `;
+        breakdownEl.appendChild(row);
+      });
+
+      state.reviewFilter = 'all';
+      updateFilterButtons();
+      renderReviewList();
+
+      showScreen('resultScreen');
+    }
+
+    function updateFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.reviewFilter;
+        btn.className = active
+          ? 'filter-btn flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-medBlue shadow-sm transition'
+          : 'filter-btn flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 transition';
+      });
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.reviewFilter = btn.dataset.filter;
+        updateFilterButtons();
+        renderReviewList();
+      });
+    });
+
+    function renderReviewList() {
+      const container = document.getElementById('reviewList');
+      container.innerHTML = '';
+
+      const items = state.questions.map((q, idx) => {
+        const choice = state.userAnswers[idx];
+        const isCorrect = choice === q.answer;
+        return { q, idx, choice, isCorrect };
+      }).filter(item => {
+        if (state.reviewFilter === 'wrong') return !item.isCorrect;
+        if (state.reviewFilter === 'correct') return item.isCorrect;
+        return true;
+      });
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="text-center text-sm text-slate-500 py-6">Bu filtr boʻyicha savollar yoʻq.</div>`;
+        return;
+      }
+
+      items.forEach(({ q, idx, choice, isCorrect }) => {
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border ${isCorrect ? 'border-green-200 bg-green-50/30' : 'border-red-200 bg-red-50/30'}`;
+
+        const userAnswerText = choice !== undefined
+          ? `${OPTION_LETTERS[choice]}) ${q.options[choice]}`
+          : '<em>Belgilanmagan</em>';
+        const correctAnswerText = `${OPTION_LETTERS[q.answer]}) ${q.options[q.answer]}`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${q.section}</span>
+            <span class="text-xs font-bold ${isCorrect ? 'text-medGreen' : 'text-medRed'}">${isCorrect ? '✓ Toʻgʻri' : '✕ Xato'}</span>
+          </div>
+          <p class="text-sm font-bold text-slate-900 mb-2">${idx + 1}. ${q.question}</p>
+          <div class="text-xs space-y-1 mb-2.5">
+            <div class="${isCorrect ? 'text-green-800' : 'text-red-800'}">
+              <strong>Sizning javobingiz:</strong> ${userAnswerText}
+            </div>
+            ${!isCorrect ? `<div class="text-green-800"><strong>Toʻgʻri javob:</strong> ${correctAnswerText}</div>` : ''}
+          </div>
+          <div class="text-xs text-slate-600 bg-white/80 rounded-lg p-2.5 border border-slate-200/70 leading-relaxed">
+            <strong>Izoh:</strong> ${q.explanation}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Result screen actions
+    document.getElementById('copyResultBtn').addEventListener('click', () => {
+      copyTextToClipboard(state.lastResultText);
+    });
+
+    document.getElementById('retryWrongBtn').addEventListener('click', () => {
+      const wrongQuestions = state.questions.filter((q, idx) => state.userAnswers[idx] !== q.answer);
+      if (wrongQuestions.length > 0) {
+        startQuiz(wrongQuestions);
+      }
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      startQuiz();
+    });
+
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      clearInterval(state.timerInterval);
+      showScreen('startScreen');
+    });
+
+    // Init
+    renderSectionChips();
+  </script>
+</body>
+</html>
