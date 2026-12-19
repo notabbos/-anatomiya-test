@@ -1,0 +1,2 @@
+# -anatomiya-test
+bichlar-uchun 
